@@ -227,9 +227,11 @@ export function ItemModal({
   };
 
   const [localLoading, setLocalLoading] = useState(false);
+  const submittingRef = useRef(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrors({});
 
     try {
@@ -292,6 +294,7 @@ export function ItemModal({
         return;
       }
 
+      submittingRef.current = true;
       setLocalLoading(true);
       await onSubmit(payload);
       onOpenChange(false);
@@ -308,6 +311,7 @@ export function ItemModal({
       }
       console.error(error);
     } finally {
+      submittingRef.current = false;
       setLocalLoading(false);
     }
   };
@@ -413,6 +417,8 @@ export function ItemModal({
               <Button
                 type="button"
                 onClick={async () => {
+                  if (submittingRef.current) return;
+                  submittingRef.current = true;
                   try {
                     setLocalLoading(true);
                     await onSubmit(pendingPayload);
@@ -420,6 +426,7 @@ export function ItemModal({
                   } catch (e) {
                     console.error(e);
                   } finally {
+                    submittingRef.current = false;
                     setLocalLoading(false);
                   }
                 }}
