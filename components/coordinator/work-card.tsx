@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { Badge, Calendar, FileText, Pencil, Trash2 } from "lucide-react";
+import { Badge, Calendar, FileText, Pencil, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Work } from "@/lib/types";
 
@@ -102,6 +102,12 @@ export function WorkCard({ work, onEdit, onDelete, onClick }: WorkCardProps) {
               {work.quotationDeadline
                 ? formatDate(work.quotationDeadline)
                 : "N/A"}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 col-span-1 xs:col-span-2">
+            <User className="h-4 w-4 text-purple-500 shrink-0" />
+            <span className="truncate">
+              Arquitecto: {work.architectName || "Sin asignar"}
             </span>
           </div>
         </div>

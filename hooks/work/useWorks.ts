@@ -5,11 +5,18 @@ import { toast } from "sonner";
 import type { Work } from "@/lib/types";
 import { fetchClient } from "@/lib/fetch-client";
 
-type CreatePayload = { code: string; quotationDeadline: string };
+type CreatePayload = {
+  code: string;
+  quotationDeadline: string;
+  architectId: number;
+  architectName: string;
+};
 type UpdatePayload = {
   code?: string;
   quotationDeadline: string;
   finalized?: boolean;
+  architectId?: number | null;
+  architectName?: string | null;
 };
 
 export function useWorks() {
@@ -73,6 +80,8 @@ export function useWorks() {
           body: JSON.stringify({
             code: data.code,
             quotationDeadline: new Date(data.quotationDeadline), // YYYY-MM-DD from input
+            architectId: data.architectId,
+            architectName: data.architectName,
           }),
         });
 
@@ -116,6 +125,8 @@ export function useWorks() {
             code: data.code,
             quotationDeadline: new Date(data.quotationDeadline),
             finalized: data.finalized,
+            ...(data.architectId !== undefined && { architectId: data.architectId }),
+            ...(data.architectName !== undefined && { architectName: data.architectName }),
           }),
         });
 

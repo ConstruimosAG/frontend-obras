@@ -68,6 +68,8 @@ export function WorksPanel({ coordinator = true, path = "admin" }: { coordinator
     code?: string;
     quotationDeadline: string;
     finalized?: boolean;
+    architectId?: number | null;
+    architectName?: string | null;
   }) => {
     let result;
     if (editingWork) {
@@ -76,12 +78,16 @@ export function WorksPanel({ coordinator = true, path = "admin" }: { coordinator
         code: data.code,
         quotationDeadline: data.quotationDeadline,
         finalized: data.finalized,
+        architectId: data.architectId,
+        architectName: data.architectName,
       });
     } else {
       // create
       result = await createWork({
         code: data.code!,
         quotationDeadline: data.quotationDeadline,
+        architectId: data.architectId!,
+        architectName: data.architectName!,
       });
     }
     return result.success;

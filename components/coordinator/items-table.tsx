@@ -1073,6 +1073,9 @@ export function ItemsTable({
           <p className="text-sm sm:text-base text-muted-foreground">
             {items.length} ítems registrados
           </p>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Arquitecto: {work.architectName || "Sin asignar"}
+          </p>
         </div>
       </div>
 

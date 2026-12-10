@@ -9,6 +9,8 @@ export interface Work {
   extras?: Record<string, unknown> | null;
   titles?: string[] | null;
   workDuration?: string | null;
+  architectId?: number | null;
+  architectName?: string | null;
   items?: Item[];
   quote?: QuoteWork;
 }
@@ -80,12 +82,16 @@ export interface User {
 export interface WorkFormData {
   code: string;
   quotationDeadline?: string;
+  architectId?: number;
+  architectName?: string;
 }
 
 export interface WorkEditFormData {
   code?: string;
   quotationDeadline?: string;
   finalized?: boolean;
+  architectId?: number | null;
+  architectName?: string | null;
 }
 
 export interface ItemFormData {

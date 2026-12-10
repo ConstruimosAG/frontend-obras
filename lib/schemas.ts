@@ -16,6 +16,11 @@ export const workSchema = z.object({
     .refine((date) => new Date(date) > new Date(), {
       message: "La fecha límite de cotización debe ser posterior a hoy",
     }),
+  architectId: z
+    .number({ message: "Debes seleccionar un arquitecto" })
+    .int()
+    .positive("Debes seleccionar un arquitecto"),
+  architectName: z.string().min(1, "Debes seleccionar un arquitecto"),
 });
 
 export const workEditSchema = z.object({
@@ -31,6 +36,8 @@ export const workEditSchema = z.object({
     .string()
     .min(1, "La fecha límite de cotización es obligatoria"),
   finalized: z.boolean().optional(),
+  architectId: z.number().int().positive().optional().nullable(),
+  architectName: z.string().optional().nullable(),
 });
 
 // Esquema para crear un ítem

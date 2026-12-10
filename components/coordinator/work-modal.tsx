@@ -15,8 +15,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { workSchema, workEditSchema } from "@/lib/schemas";
 import type { Work } from "@/lib/types";
+import { useArchitects } from "@/hooks/work/useArchitects";
 import { Loader2 } from "lucide-react";
 
 interface WorkModalProps {
@@ -27,6 +35,8 @@ interface WorkModalProps {
     code?: string;
     quotationDeadline: string;
     finalized?: boolean;
+    architectId?: number | null;
+    architectName?: string | null;
   }) => Promise<boolean | void> | boolean | void;
   isSubmitting?: boolean;
   isAdmin?: boolean;
@@ -68,10 +78,13 @@ export function WorkModal({
   isAdmin = false,
 }: WorkModalProps) {
   const isEditing = !!work;
+  const { architects, loading: loadingArchitects } = useArchitects();
   const [formData, setFormData] = useState({
     code: "",
     quotationDeadline: "",
     finalized: false,
+    architectId: "",
+    architectName: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -85,16 +98,29 @@ export function WorkModal({
           ? formatDateForInput(work.quotationDeadline)
           : "",
         finalized: work.finalized,
+        architectId: work.architectId ? String(work.architectId) : "",
+        architectName: work.architectName || "",
       });
     } else {
       setFormData({
         code: "",
         quotationDeadline: "",
         finalized: false,
+        architectId: "",
+        architectName: "",
       });
     }
     setErrors({});
   }, [work, open]);
+
+  const handleArchitectChange = (value: string) => {
+    const architect = architects.find((a) => a.id.toString() === value);
+    setFormData((prev) => ({
+      ...prev,
+      architectId: value,
+      architectName: architect?.name || "",
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,30 +129,41 @@ export function WorkModal({
     try {
       // Convertir fecha del input a ISO antes de enviar
       const deadlineISO = formatDateForSubmit(formData.quotationDeadline);
+      const architectId = formData.architectId
+        ? Number(formData.architectId)
+        : null;
 
       if (isEditing) {
         workEditSchema.parse({
           code: formData.code,
           quotationDeadline: deadlineISO,
           finalized: formData.finalized,
+          architectId,
+          architectName: formData.architectName || null,
         });
 
         const success = await onSubmit({
           code: formData.code,
           quotationDeadline: deadlineISO,
           finalized: formData.finalized,
+          architectId,
+          architectName: formData.architectName || null,
         });
-        
+
         if (success === false) return;
       } else {
         workSchema.parse({
           code: formData.code,
           quotationDeadline: deadlineISO,
+          architectId,
+          architectName: formData.architectName,
         });
 
         const success = await onSubmit({
           code: formData.code,
           quotationDeadline: deadlineISO,
+          architectId,
+          architectName: formData.architectName,
         });
 
         if (success === false) return;
@@ -202,6 +239,39 @@ export function WorkModal({
               <p className="text-sm text-destructive">
                 {errors.quotationDeadline}
               </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="architectId">Arquitecto</Label>
+            <Select
+              value={formData.architectId || undefined}
+              onValueChange={handleArchitectChange}
+              disabled={isSubmitting || loadingArchitects}
+            >
+              <SelectTrigger
+                id="architectId"
+                className="w-full"
+                aria-invalid={!!errors.architectId}
+              >
+                <SelectValue
+                  placeholder={
+                    loadingArchitects
+                      ? "Cargando arquitectos..."
+                      : "Seleccionar arquitecto"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {architects.map((architect) => (
+                  <SelectItem key={architect.id} value={architect.id.toString()}>
+                    {architect.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.architectId && (
+              <p className="text-sm text-destructive">{errors.architectId}</p>
             )}
           </div>
 
