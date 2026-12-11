@@ -82,7 +82,7 @@ export interface User {
 export interface WorkFormData {
   code: string;
   quotationDeadline?: string;
-  architectId?: number;
+  architectId?: number | null;
   architectName?: string;
 }
 

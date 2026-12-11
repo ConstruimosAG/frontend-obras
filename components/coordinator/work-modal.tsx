@@ -18,14 +18,24 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { workSchema, workEditSchema } from "@/lib/schemas";
 import type { Work } from "@/lib/types";
+import { FIXED_ARCHITECTS, OTHER_ARCHITECT_VALUE } from "@/lib/architects";
 import { useArchitects } from "@/hooks/work/useArchitects";
 import { Loader2 } from "lucide-react";
+
+// Prefijos para distinguir, dentro del mismo Select, un arquitecto traído
+// en vivo de Campus (tiene id real allá) de uno de la lista fija local
+// (nunca se registra en Campus, por eso no tiene un id real que usar).
+const CAMPUS_PREFIX = "campus-";
+const FIXED_PREFIX = "fixed-";
 
 interface WorkModalProps {
   open: boolean;
@@ -83,7 +93,8 @@ export function WorkModal({
     code: "",
     quotationDeadline: "",
     finalized: false,
-    architectId: "",
+    // "" = nada seleccionado, "otro" = opción libre, o el id (string) de un arquitecto fijo
+    architectSelection: "",
     architectName: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -92,13 +103,25 @@ export function WorkModal({
     if (!open) return;
 
     if (work) {
+      const fixedMatch = FIXED_ARCHITECTS.find(
+        (a) => a.name === work.architectName
+      );
+      let architectSelection = "";
+      if (work.architectId) {
+        // Un architectId guardado solo puede venir de un arquitecto de Campus
+        architectSelection = `${CAMPUS_PREFIX}${work.architectId}`;
+      } else if (fixedMatch) {
+        architectSelection = `${FIXED_PREFIX}${fixedMatch.id}`;
+      } else if (work.architectName) {
+        architectSelection = OTHER_ARCHITECT_VALUE;
+      }
       setFormData({
         code: work.code,
         quotationDeadline: work.quotationDeadline
           ? formatDateForInput(work.quotationDeadline)
           : "",
         finalized: work.finalized,
-        architectId: work.architectId ? String(work.architectId) : "",
+        architectSelection,
         architectName: work.architectName || "",
       });
     } else {
@@ -106,7 +129,7 @@ export function WorkModal({
         code: "",
         quotationDeadline: "",
         finalized: false,
-        architectId: "",
+        architectSelection: "",
         architectName: "",
       });
     }
@@ -114,11 +137,26 @@ export function WorkModal({
   }, [work, open]);
 
   const handleArchitectChange = (value: string) => {
-    const architect = architects.find((a) => a.id.toString() === value);
+    if (value === OTHER_ARCHITECT_VALUE) {
+      setFormData((prev) => ({
+        ...prev,
+        architectSelection: value,
+        architectName: "",
+      }));
+      return;
+    }
+    let name = "";
+    if (value.startsWith(CAMPUS_PREFIX)) {
+      const id = value.slice(CAMPUS_PREFIX.length);
+      name = architects.find((a) => a.id.toString() === id)?.name || "";
+    } else if (value.startsWith(FIXED_PREFIX)) {
+      const id = value.slice(FIXED_PREFIX.length);
+      name = FIXED_ARCHITECTS.find((a) => a.id.toString() === id)?.name || "";
+    }
     setFormData((prev) => ({
       ...prev,
-      architectId: value,
-      architectName: architect?.name || "",
+      architectSelection: value,
+      architectName: name,
     }));
   };
 
@@ -129,8 +167,10 @@ export function WorkModal({
     try {
       // Convertir fecha del input a ISO antes de enviar
       const deadlineISO = formatDateForSubmit(formData.quotationDeadline);
-      const architectId = formData.architectId
-        ? Number(formData.architectId)
+      // Solo un arquitecto traído de Campus tiene un id real que vale la pena
+      // guardar; los de la lista fija y "Otro" solo aportan el nombre.
+      const architectId = formData.architectSelection.startsWith(CAMPUS_PREFIX)
+        ? Number(formData.architectSelection.slice(CAMPUS_PREFIX.length))
         : null;
 
       if (isEditing) {
@@ -245,14 +285,14 @@ export function WorkModal({
           <div className="space-y-2">
             <Label htmlFor="architectId">Arquitecto</Label>
             <Select
-              value={formData.architectId || undefined}
+              value={formData.architectSelection || undefined}
               onValueChange={handleArchitectChange}
-              disabled={isSubmitting || loadingArchitects}
+              disabled={isSubmitting}
             >
               <SelectTrigger
                 id="architectId"
                 className="w-full"
-                aria-invalid={!!errors.architectId}
+                aria-invalid={!!errors.architectName}
               >
                 <SelectValue
                   placeholder={
@@ -263,15 +303,53 @@ export function WorkModal({
                 />
               </SelectTrigger>
               <SelectContent>
-                {architects.map((architect) => (
-                  <SelectItem key={architect.id} value={architect.id.toString()}>
-                    {architect.name}
-                  </SelectItem>
-                ))}
+                {architects.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Campus</SelectLabel>
+                    {architects.map((architect) => (
+                      <SelectItem
+                        key={`${CAMPUS_PREFIX}${architect.id}`}
+                        value={`${CAMPUS_PREFIX}${architect.id}`}
+                      >
+                        {architect.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                {architects.length > 0 && <SelectSeparator />}
+                <SelectGroup>
+                  <SelectLabel>Lista fija</SelectLabel>
+                  {FIXED_ARCHITECTS.map((architect) => (
+                    <SelectItem
+                      key={`${FIXED_PREFIX}${architect.id}`}
+                      value={`${FIXED_PREFIX}${architect.id}`}
+                    >
+                      {architect.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectItem value={OTHER_ARCHITECT_VALUE}>Otro</SelectItem>
               </SelectContent>
             </Select>
-            {errors.architectId && (
-              <p className="text-sm text-destructive">{errors.architectId}</p>
+            {formData.architectSelection === OTHER_ARCHITECT_VALUE && (
+              <Input
+                value={formData.architectName}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    architectName: e.target.value,
+                  }))
+                }
+                placeholder="Nombre del arquitecto"
+                aria-invalid={!!errors.architectName}
+                disabled={isSubmitting}
+              />
+            )}
+            {errors.architectName && (
+              <p className="text-sm text-destructive">
+                {errors.architectName}
+              </p>
             )}
           </div>
 

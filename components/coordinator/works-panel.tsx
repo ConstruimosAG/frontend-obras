@@ -86,7 +86,7 @@ export function WorksPanel({ coordinator = true, path = "admin" }: { coordinator
       result = await createWork({
         code: data.code!,
         quotationDeadline: data.quotationDeadline,
-        architectId: data.architectId!,
+        architectId: data.architectId ?? null,
         architectName: data.architectName!,
       });
     }

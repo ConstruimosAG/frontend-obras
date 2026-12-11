@@ -8,7 +8,7 @@ import { fetchClient } from "@/lib/fetch-client";
 type CreatePayload = {
   code: string;
   quotationDeadline: string;
-  architectId: number;
+  architectId: number | null;
   architectName: string;
 };
 type UpdatePayload = {
