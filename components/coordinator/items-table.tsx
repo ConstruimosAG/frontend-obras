@@ -75,6 +75,13 @@ import type { Item, Work } from "@/lib/types";
 import { useUsers } from "@/hooks/users/useUsers";
 import { useQuoteItems } from "@/hooks/items/useQuoteItems";
 
+// Mismo redondeo que usa el PDF (quoteWork.controller.ts) para el valor
+// unitario con AG: hacia arriba al múltiplo de 500 más cercano, para que
+// coincida con lo que ve asistente administrativa en el PDF descargado.
+function roundUpTo500(value: number): number {
+  return Math.ceil(value / 500) * 500;
+}
+
 function SortableTableRow({
   id,
   isDragEnabled,
@@ -1479,8 +1486,11 @@ export function ItemsTable({
 
                                               const currentMeasure = Number(data.measure || 0);
                                               const currentAgValue = Math.round((totalValueInclTaxes + currentMaterialCost) * (currentMgmtPct / 100));
+                                              const rawUnitValueAG = currentMeasure > 0
+                                                ? (totalValueInclTaxes + currentMaterialCost + currentAgValue) / currentMeasure
+                                                : 0;
                                               return currentMgmtPct != null && currentMgmtPct > 0 && currentMeasure > 0
-                                                ? `$${Math.round((totalValueInclTaxes + currentMaterialCost + currentAgValue) / currentMeasure).toLocaleString()}`
+                                                ? `$${roundUpTo500(rawUnitValueAG).toLocaleString()}`
                                                 : "";
                                             })()}
                                           </TableCell>
@@ -1511,10 +1521,14 @@ export function ItemsTable({
                                                 ? (bulkEdits[finalizedQuote.id]?.managementPercentage ?? Number(finalizedQuote.managementPercentage || 0))
                                                 : Number(displayQuote.managementPercentage || 0);
 
+                                              const currentMeasure = Number(data.measure || 0);
                                               const currentAgValue = Math.round((totalValueInclTaxes + currentMaterialCost) * (currentMgmtPct / 100));
+                                              const rawUnitValueAG = currentMeasure > 0
+                                                ? (totalValueInclTaxes + currentMaterialCost + currentAgValue) / currentMeasure
+                                                : 0;
 
                                               return currentMgmtPct != null && currentMgmtPct > 0
-                                                ? `$${Math.round(totalValueInclTaxes + currentMaterialCost + currentAgValue).toLocaleString()}`
+                                                ? `$${(roundUpTo500(rawUnitValueAG) * currentMeasure).toLocaleString()}`
                                                 : "";
                                             })()}
                                           </TableCell>
@@ -1901,12 +1915,12 @@ export function ItemsTable({
                                               const currentAgValue = Math.round(
                                                 (currentSubtotal + currentMaterialCost) * (currentMgmtPct / 100)
                                               );
+                                              const rawUnitValueAG = currentMeasure > 0
+                                                ? (currentSubtotal + currentMaterialCost + currentAgValue) / currentMeasure
+                                                : 0;
 
                                               return currentMgmtPct != null && currentMgmtPct > 0 && currentMeasure > 0
-                                                ? `$${Math.round(
-                                                  (currentSubtotal + currentMaterialCost + currentAgValue) /
-                                                  currentMeasure
-                                                ).toLocaleString()}`
+                                                ? `$${roundUpTo500(rawUnitValueAG).toLocaleString()}`
                                                 : " ";
                                             })()}
                                           </span>
@@ -1929,14 +1943,16 @@ export function ItemsTable({
                                                   : Number(displayQuote.managementPercentage || 0);
 
                                               const currentSubtotal = Number(data.totalValue || 0) + contractorTaxes;
+                                              const currentMeasure = Number(data.measure || 0);
                                               const currentAgValue = Math.round(
                                                 (currentSubtotal + currentMaterialCost) * (currentMgmtPct / 100)
                                               );
+                                              const rawUnitValueAG = currentMeasure > 0
+                                                ? (currentSubtotal + currentMaterialCost + currentAgValue) / currentMeasure
+                                                : 0;
 
                                               return currentMgmtPct != null && currentMgmtPct > 0
-                                                ? `$${Math.round(
-                                                  currentSubtotal + currentMaterialCost + currentAgValue
-                                                ).toLocaleString()}`
+                                                ? `$${(roundUpTo500(rawUnitValueAG) * currentMeasure).toLocaleString()}`
                                                 : " ";
                                             })()}
                                           </span>

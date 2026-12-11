@@ -24,6 +24,13 @@ interface WorkSummaryPageProps {
     params: Promise<{ workId: string }>;
 }
 
+// Mismo redondeo que usa el PDF (quoteWork.controller.ts) para el valor
+// unitario con AG: hacia arriba al múltiplo de 500 más cercano, para que
+// coincida con lo que ve asistente administrativa en el PDF descargado.
+function roundUpTo500(value: number): number {
+    return Math.ceil(value / 500) * 500;
+}
+
 export default function WorkSummaryPage({ params }: WorkSummaryPageProps) {
     const { workId } = use(params);
     const router = useRouter();
@@ -571,15 +578,19 @@ export default function WorkSummaryPage({ params }: WorkSummaryPageProps) {
                                             }
 
                                             const totalActivityBase = subtotal_base + contractorTaxes;
-                                            
-                                            const unitValueAdjusted = Math.round((totalActivityBase + Number(finalizedQuote?.materialCost || 0)) * factor / Number(mainSubquota.measure));
-                                            const activityTotalAdjusted = totalActivityBase * factor;
 
                                             // Materiales (SIN AG %)
                                             const materialCostRaw = Number(finalizedQuote?.materialCost || 0);
+                                            const measure = Number(mainSubquota.measure || 0);
 
-                                            // Total final (Actividad con AG + Materiales sin AG)
-                                            const finalTotal = activityTotalAdjusted + materialCostRaw;
+                                            const rawUnitValueAdjusted = measure > 0
+                                                ? ((totalActivityBase + materialCostRaw) * factor) / measure
+                                                : 0;
+                                            // Redondeado hacia arriba al múltiplo de 500, igual que en el PDF
+                                            const unitValueAdjusted = roundUpTo500(rawUnitValueAdjusted);
+
+                                            // Total final (unitario redondeado x cantidad), igual que en el PDF
+                                            const finalTotal = unitValueAdjusted * measure;
 
                                             return (
                                                 <TableRow key={item.id}>
@@ -596,7 +607,7 @@ export default function WorkSummaryPage({ params }: WorkSummaryPageProps) {
                                                         ${formatCurrency(materialCostRaw)}
                                                     </TableCell>
                                                     <TableCell className="text-right font-semibold">
-                                                        ${formatCurrency(activityTotalAdjusted + (materialCostRaw * factor))}
+                                                        ${formatCurrency(finalTotal)}
                                                     </TableCell>
                                                     {/* <TableCell className="text-right">
                                                         <Button
